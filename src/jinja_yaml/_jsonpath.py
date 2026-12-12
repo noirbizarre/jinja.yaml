@@ -12,7 +12,7 @@ __all__ = ["expand_selector"]
 
 _INSTALL_HINT = (
     "JSONPath type conversion selectors require the optional 'python-jsonpath' "
-    'dependency. Install it with: pip install "jinja-yaml[jsonpath]"'
+    'dependency. Install it with: pip install "jinja.yaml[jsonpath]"'
 )
 
 

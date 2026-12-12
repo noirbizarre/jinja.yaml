@@ -90,7 +90,8 @@ config = load_files(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy=
 # From an in-memory mapping
 config = load_dict({"fqdn": "nas.{{ domain }}", "domain": "home.arpa"})
 
-# `load` dispatches on the type of its argument
+# `load` dispatches on the type of its argument: a path, an iterable of paths,
+# or a `dict` (other mapping types are treated as iterables of paths)
 config = load("config.jinja.yaml")
 config = load(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy="override")
 config = load({"key": "{{ other }}", "other": "value"})
@@ -271,7 +272,7 @@ string that starts with `$`. One rule then converts every value the expression
 matches. JSONPath support is optional. Install the `jsonpath` extra to use it:
 
 ```bash
-pip install "jinja-yaml[jsonpath]"
+pip install "jinja.yaml[jsonpath]"
 ```
 
 ```python
@@ -465,6 +466,11 @@ Supporting modules:
   strict undefined, custom filters/tests/globals).
 - `exceptions.py` — the exception hierarchy.
 - `types.py` — shared type aliases.
+- `provenance.py` — private source-aware documents that carry YAML origins
+  between phases.
+- `_analysis.py` — scope-aware static analysis of the root variables that
+  templates reference, including loader-backed templates.
+- `_jsonpath.py` — optional JSONPath selectors for type conversion.
 - `api.py` — the small public API.
 
 ### How resolution works
@@ -539,8 +545,11 @@ automation, [Ruff][ruff] for linting and formatting, [ty][ty] for type
 checking, and [prek][prek] for pre-commit hooks.
 
 ```console
-# Install the toolchain and dependencies
+# Install the toolchain and the hooks
 mise install
+
+# Install the project with every dependency group
+mise run install
 
 # Run the test suite
 mise run test
