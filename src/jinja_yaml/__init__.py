@@ -18,8 +18,9 @@ from .exceptions import (
     ResolutionError,
     SourceLocation,
     TemplateEvaluationError,
+    TypeConversionError,
 )
-from .types import MergeStrategy
+from .types import MergeStrategy, TypeConverters
 
 try:
     # The installed distribution's metadata is the single source of truth,
@@ -47,6 +48,8 @@ __all__ = [
     "ResolutionError",
     "SourceLocation",
     "TemplateEvaluationError",
+    "TypeConversionError",
+    "TypeConverters",
     "__version__",
     "load",
     "load_dict",

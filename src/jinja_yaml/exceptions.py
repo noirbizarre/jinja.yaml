@@ -151,6 +151,30 @@ class TemplateEvaluationError(InvalidTemplateError):
     """A template failed during evaluation, including custom filter failures."""
 
 
+class TypeConversionError(ResolutionError):
+    """A converter failed on the resolved value at ``path``.
+
+    ``target`` is the converter's name, such as the target class. The original
+    exception is available as ``__cause__``.
+    """
+
+    def __init__(
+        self,
+        path: KeyPath,
+        target: str,
+        message: str,
+        *,
+        dependency_chain: tuple[KeyPath, ...] = (),
+    ) -> None:
+        self.path = path
+        self.target = target
+        super().__init__(
+            f"Failed to convert value at {format_key_path(path)!r} to {target}: {message}",
+            key_path=path,
+            dependency_chain=dependency_chain,
+        )
+
+
 class CircularReferenceError(ResolutionError):
     """Raised when keys reference each other in a cycle.
 

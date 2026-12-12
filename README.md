@@ -226,6 +226,43 @@ load_dict(
 Namespace names are reserved: defining a top-level key that shadows an injected
 namespace raises `NamespaceCollisionError`.
 
+### Type conversion
+
+By default, resolved values are YAML scalars, lists, mappings or whatever a
+template produces. To receive a specific Python type, pass `types`: a mapping
+from an exact key path (a tuple of keys and list indices) to a callable.
+
+```python
+from ipaddress import IPv4Network
+
+from jinja_yaml import load_dict
+
+config = load_dict(
+    {
+        "ipv4": {"network": "192.168.0.0/24"},
+        "size": "{{ ipv4.network.num_addresses }}",
+    },
+    types={("ipv4", "network"): IPv4Network},
+)
+# config["ipv4"]["network"] == IPv4Network("192.168.0.0/24")
+# config["size"] == 256
+```
+
+- The callable receives the fully resolved value at that path, including a
+  value produced by a template, and its result replaces that value.
+- Conversion happens before the value is cached, so templates that depend on the
+  node receive the converted object.
+- A callable that raises produces a `TypeConversionError` with the key path
+  (`key_path`), the callable's name (`target`) and the original exception as its
+  cause.
+- A path that is empty, malformed, not present in the source document, or paired
+  with something that is not callable raises `ValueError`. Paths inside a
+  template-produced value are not in the source document, so convert the
+  template's own path instead.
+- Paths are exact. Wildcard selectors are not supported.
+- Without `types`, behavior is unchanged. `types` is accepted by `load`,
+  `load_file`, `load_files`, `load_dict` and `resolve`.
+
 ### Custom filters, tests and globals
 
 The Jinja environment is configurable and is the single extension point:

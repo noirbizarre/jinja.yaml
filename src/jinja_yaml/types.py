@@ -7,7 +7,7 @@ stay small, explicit and strongly typed.
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping
+from collections.abc import Callable, Mapping, MutableMapping
 from typing import Any, Literal
 
 type MergeStrategy = Literal["strict", "override"]
@@ -33,6 +33,9 @@ type KeyPath = tuple[str | int, ...]
 
 type MappingClass = type[MutableMapping[str, Any]]
 """A mapping type used to build resolved documents (defaults to :class:`dict`)."""
+
+type TypeConverters = Mapping[KeyPath, Callable[[Any], Any]]
+"""Callables that convert the resolved value found at an exact :data:`KeyPath`."""
 
 
 def format_key_path(path: KeyPath) -> str:

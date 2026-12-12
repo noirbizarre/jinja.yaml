@@ -18,7 +18,7 @@ see.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Callable, Mapping, MutableMapping
 from typing import Any, overload
 
 from jinja2 import TemplateError, TemplateSyntaxError, Undefined, UndefinedError
@@ -32,10 +32,20 @@ from .exceptions import (
     ResolutionError,
     SourceLocation,
     TemplateEvaluationError,
+    TypeConversionError,
 )
 from .graph import DependencyGraph
 from .provenance import _annotate_resolution, _Provenance, _SourceDocument
-from .types import Document, KeyPath, MappingClass, Namespaces, Node, ResolvedDocument
+from .types import (
+    Document,
+    KeyPath,
+    MappingClass,
+    Namespaces,
+    Node,
+    ResolvedDocument,
+    TypeConverters,
+    format_key_path,
+)
 
 __all__ = ["resolve"]
 
@@ -46,6 +56,7 @@ def resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
 
@@ -55,6 +66,7 @@ def resolve[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
 
@@ -64,6 +76,7 @@ def resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Resolve every templated value in ``document`` and return a new document.
@@ -72,11 +85,18 @@ def resolve(
     to :class:`dict`. Pass a zero-argument :class:`~collections.abc.MutableMapping`
     subclass to customize them. Mappings produced by template evaluation retain
     their native type and identity instead of being converted.
+
+    ``types`` maps exact key paths to callables. Each callable receives the
+    fully resolved value at its path, and its result replaces that value before
+    it is cached, so dependent templates receive the converted object. Invalid
+    configuration raises :class:`ValueError`; a failing callable raises
+    :class:`TypeConversionError`.
     """
     return _resolve(
         _SourceDocument(document),
         namespaces=namespaces,
         environment=environment,
+        types=types,
         mapping_cls=mapping_cls,
     ).data
 
@@ -86,13 +106,60 @@ def _resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> _SourceDocument[ResolvedDocument]:
     namespaces = namespaces or {}
     environment = environment or Environment()
+    converters = _validate_converters(document.data, types)
     _check_namespace_collisions(document.data, namespaces)
-    resolver = _Resolver(document, namespaces, environment, mapping_cls)
+    resolver = _Resolver(document, namespaces, environment, mapping_cls, converters)
     return resolver.run()
+
+
+def _validate_converters(
+    document: Document, types: TypeConverters | None
+) -> dict[KeyPath, Callable[[Any], Any]]:
+    if types is None:
+        return {}
+    if not isinstance(types, Mapping):
+        raise ValueError(
+            f"types must be a mapping of key paths to callables, got {type(types).__name__}"
+        )
+    converters: dict[KeyPath, Callable[[Any], Any]] = {}
+    for path, converter in types.items():
+        if (
+            not isinstance(path, tuple)
+            or not path
+            or not all(isinstance(part, (str, int)) and not isinstance(part, bool) for part in path)
+        ):
+            raise ValueError(
+                f"Invalid type conversion path {path!r}: expected a non-empty tuple of "
+                "keys and list indices"
+            )
+        if not callable(converter):
+            raise ValueError(
+                f"Invalid type converter for {format_key_path(path)!r}: "
+                f"{type(converter).__name__} is not callable"
+            )
+        if not _has_path(document, path):
+            raise ValueError(
+                f"Type conversion path {format_key_path(path)!r} does not exist in the document"
+            )
+        converters[path] = converter
+    return converters
+
+
+def _has_path(document: Document, path: KeyPath) -> bool:
+    node: Node = document
+    for part in path:
+        if isinstance(node, dict) and isinstance(part, str) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and isinstance(part, int) and -1 < part < len(node):
+            node = node[part]
+        else:
+            return False
+    return True
 
 
 def _check_namespace_collisions(document: Document, namespaces: Namespaces) -> None:
@@ -110,6 +177,7 @@ class _Resolver:
         namespaces: Namespaces,
         environment: Environment,
         mapping_cls: MappingClass,
+        converters: dict[KeyPath, Callable[[Any], Any]],
     ) -> None:
         self._document = document.data
         self._origins = document.origins
@@ -117,6 +185,7 @@ class _Resolver:
         self._namespaces = namespaces
         self._env = environment
         self._mapping_cls = mapping_cls
+        self._converters = converters
         self._cache: dict[KeyPath, Any] = {}
         self._stack: list[KeyPath] = []
         self._graph = DependencyGraph()
@@ -189,7 +258,7 @@ class _Resolver:
 
         self._stack.append(path)
         try:
-            resolved = self._resolve_value(node, path)
+            resolved = self._convert(self._resolve_value(node, path), path)
         finally:
             self._stack.pop()
 
@@ -197,6 +266,23 @@ class _Resolver:
         if path in self._origins:
             self._resolved_origins[path] = self._origins[path]
         return resolved
+
+    def _convert(self, value: Any, path: KeyPath) -> Any:
+        converter = self._converters.get(path)
+        if converter is None:
+            return value
+        try:
+            return converter(value)
+        except Exception as error:
+            target = getattr(converter, "__qualname__", None) or repr(converter)
+            raise self._error(
+                TypeConversionError(
+                    path,
+                    target,
+                    f"{type(error).__name__}: {error}",
+                    dependency_chain=tuple(self._stack),
+                )
+            ) from error
 
     def _resolve_value(self, node: Node, path: KeyPath) -> Any:
         if isinstance(node, str) and self._env.is_template(node):
