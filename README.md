@@ -271,7 +271,7 @@ string that starts with `$`. One rule then converts every value the expression
 matches. JSONPath support is optional. Install the `jsonpath` extra to use it:
 
 ```bash
-pip install "jinja-yaml[jsonpath]"
+pip install "jinja.yaml[jsonpath]"
 ```
 
 ```python

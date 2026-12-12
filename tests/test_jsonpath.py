@@ -142,7 +142,7 @@ def test_compiles_each_expression_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_missing_dependency_gives_actionable_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "jsonpath", None)
-    with pytest.raises(ImportError, match=r"jinja-yaml\[jsonpath\]"):
+    with pytest.raises(ImportError, match=r"jinja\.yaml\[jsonpath\]"):
         load_dict({"a": "1"}, types={"$.a": int})
 
 
