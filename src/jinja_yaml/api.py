@@ -15,7 +15,6 @@ from . import loader
 from .environment import Environment
 from .exceptions import LoadError
 from .merger import _merge, _validate_merge_strategy
-from .provenance import _SourceDocument
 from .resolver import _resolve
 from .types import MappingClass, MergeStrategy, Namespaces, ResolvedDocument, TypeConverters
 
@@ -142,7 +141,7 @@ def load_dict(
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Resolve an in-memory mapping. The input is never mutated."""
-    document = _SourceDocument(loader.load_mapping(data))
+    document = loader._load_mapping(data)
     return _resolve(
         document,
         namespaces=namespaces,

@@ -154,9 +154,14 @@ def load_mapping(data: dict[str, Any]) -> Document:
     The mapping is deep-copied so callers never observe mutations, and its keys
     and values are validated against the supported document types.
     """
+    return _load_mapping(data).data
+
+
+def _load_mapping(data: dict[str, Any]) -> _SourceDocument[Document]:
+    """Adopt an in-memory mapping for the internal pipeline (no YAML origins)."""
     if not isinstance(data, dict):
         raise LoadError(f"Expected a mapping, got {type(data).__name__}")
-    return _copy_mapping(data, (), set())
+    return _SourceDocument(_copy_mapping(data, (), set()))
 
 
 def _copy_mapping(data: dict[str, Any], path: KeyPath, active: set[int]) -> Document:
