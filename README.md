@@ -545,8 +545,11 @@ automation, [Ruff][ruff] for linting and formatting, [ty][ty] for type
 checking, and [prek][prek] for pre-commit hooks.
 
 ```console
-# Install the toolchain and dependencies
+# Install the toolchain and the hooks
 mise install
+
+# Install the project with every dependency group
+mise run install
 
 # Run the test suite
 mise run test
