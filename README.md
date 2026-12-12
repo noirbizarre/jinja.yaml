@@ -90,7 +90,8 @@ config = load_files(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy=
 # From an in-memory mapping
 config = load_dict({"fqdn": "nas.{{ domain }}", "domain": "home.arpa"})
 
-# `load` dispatches on the type of its argument
+# `load` dispatches on the type of its argument: a path, an iterable of paths,
+# or a `dict` (other mapping types are treated as iterables of paths)
 config = load("config.jinja.yaml")
 config = load(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy="override")
 config = load({"key": "{{ other }}", "other": "value"})

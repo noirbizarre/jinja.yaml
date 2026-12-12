@@ -187,7 +187,8 @@ def load(
     """Load and resolve a source, dispatching on its type.
 
     ``source`` may be a path (``str`` or :class:`~pathlib.Path`), an iterable of
-    paths, or an in-memory mapping. ``merge_strategy`` controls cross-source
+    paths, or an in-memory :class:`dict`. Other mapping types are not
+    recognized and are treated as iterables of paths. ``merge_strategy`` controls cross-source
     conflicts for iterable inputs (see :func:`load_files`). For single-source
     inputs it is validated but has no effect. Unknown strategies raise
     :class:`ValueError`.
