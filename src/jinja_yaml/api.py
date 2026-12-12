@@ -17,7 +17,7 @@ from .exceptions import LoadError
 from .merger import _merge, _validate_merge_strategy
 from .provenance import _SourceDocument
 from .resolver import _resolve
-from .types import MappingClass, MergeStrategy, Namespaces, ResolvedDocument
+from .types import MappingClass, MergeStrategy, Namespaces, ResolvedDocument, TypeConverters
 
 __all__ = ["load", "load_dict", "load_file", "load_files"]
 
@@ -28,6 +28,7 @@ def load_file(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
 
@@ -37,6 +38,7 @@ def load_file[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
 
@@ -46,12 +48,17 @@ def load_file(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Load and resolve a single YAML file."""
     document = loader._load_path(path)
     return _resolve(
-        document, namespaces=namespaces, environment=environment, mapping_cls=mapping_cls
+        document,
+        namespaces=namespaces,
+        environment=environment,
+        types=types,
+        mapping_cls=mapping_cls,
     ).data
 
 
@@ -62,6 +69,7 @@ def load_files(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
 
@@ -72,6 +80,7 @@ def load_files[M: MutableMapping[str, Any]](
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
 
@@ -82,6 +91,7 @@ def load_files(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Load, merge and resolve several YAML files as one logical document.
@@ -94,7 +104,11 @@ def load_files(
     documents = [loader._load_path(path) for path in paths]
     merged = _merge(documents, merge_strategy=merge_strategy)
     return _resolve(
-        merged, namespaces=namespaces, environment=environment, mapping_cls=mapping_cls
+        merged,
+        namespaces=namespaces,
+        environment=environment,
+        types=types,
+        mapping_cls=mapping_cls,
     ).data
 
 
@@ -104,6 +118,7 @@ def load_dict(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
 
@@ -113,6 +128,7 @@ def load_dict[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
 
@@ -122,12 +138,17 @@ def load_dict(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Resolve an in-memory mapping. The input is never mutated."""
     document = _SourceDocument(loader.load_mapping(data))
     return _resolve(
-        document, namespaces=namespaces, environment=environment, mapping_cls=mapping_cls
+        document,
+        namespaces=namespaces,
+        environment=environment,
+        types=types,
+        mapping_cls=mapping_cls,
     ).data
 
 
@@ -138,6 +159,7 @@ def load(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
 
@@ -148,6 +170,7 @@ def load[M: MutableMapping[str, Any]](
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
 
@@ -158,6 +181,7 @@ def load(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
     """Load and resolve a source, dispatching on its type.
@@ -174,11 +198,16 @@ def load(
             cast("dict[str, Any]", source),
             namespaces=namespaces,
             environment=environment,
+            types=types,
             mapping_cls=mapping_cls,
         )
     if isinstance(source, (str, Path)):
         return load_file(
-            source, namespaces=namespaces, environment=environment, mapping_cls=mapping_cls
+            source,
+            namespaces=namespaces,
+            environment=environment,
+            types=types,
+            mapping_cls=mapping_cls,
         )
     if isinstance(source, Iterable):
         return load_files(
@@ -186,6 +215,7 @@ def load(
             merge_strategy=merge_strategy,
             namespaces=namespaces,
             environment=environment,
+            types=types,
             mapping_cls=mapping_cls,
         )
     raise LoadError(f"Unsupported source type: {type(source).__name__}")
