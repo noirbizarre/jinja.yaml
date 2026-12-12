@@ -39,6 +39,11 @@ Repository = "https://github.com/noirbizarre/jinja.yaml"
 Issues = "https://github.com/noirbizarre/jinja.yaml/issues"
 Changelog = "https://github.com/noirbizarre/jinja.yaml/blob/main/CHANGELOG.md"
 
+[project.optional-dependencies]
+jsonpath = [
+    "python-jsonpath>=2",
+]
+
 
 # --- Build --------------------------------------------------------------------
 
@@ -80,6 +85,7 @@ test = [
     "pytest-cov>=6.0",
     "pytest-sugar>=1.0",
     "coverage[toml]>=7.6",
+    "python-jsonpath>=2",
 ]
 
 lint = [

@@ -336,6 +336,11 @@ dependencies = [
     { name = "pyyaml" },
 ]
 
+[package.optional-dependencies]
+jsonpath = [
+    { name = "python-jsonpath" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "commitizen" },
@@ -344,6 +349,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-sugar" },
+    { name = "python-jsonpath" },
     { name = "ruff" },
     { name = "ty" },
 ]
@@ -360,13 +366,16 @@ test = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-sugar" },
+    { name = "python-jsonpath" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "jinja2", specifier = ">=3.1" },
+    { name = "python-jsonpath", marker = "extra == 'jsonpath'", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
+provides-extras = ["jsonpath"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -376,6 +385,7 @@ dev = [
     { name = "pytest", specifier = ">=9.0" },
     { name = "pytest-cov", specifier = ">=6.0" },
     { name = "pytest-sugar", specifier = ">=1.0" },
+    { name = "python-jsonpath", specifier = ">=2" },
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "ty", specifier = ">=0.0.95" },
 ]
@@ -392,6 +402,7 @@ test = [
     { name = "pytest", specifier = ">=9.0" },
     { name = "pytest-cov", specifier = ">=6.0" },
     { name = "pytest-sugar", specifier = ">=1.0" },
+    { name = "python-jsonpath", specifier = ">=2" },
 ]
 
 [[package]]
@@ -599,6 +610,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0b/4e/60fed105549297ba1a700e1ea7b828044842ea27d72c898990510b79b0e2/pytest-sugar-1.1.1.tar.gz", hash = "sha256:73b8b65163ebf10f9f671efab9eed3d56f20d2ca68bda83fa64740a92c08f65d", size = 16533, upload-time = "2025-08-23T12:19:35.737Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/87/d5/81d38a91c1fdafb6711f053f5a9b92ff788013b19821257c2c38c1e132df/pytest_sugar-1.1.1-py3-none-any.whl", hash = "sha256:2f8319b907548d5b9d03a171515c1d43d2e38e32bd8182a1781eb20b43344cc8", size = 11440, upload-time = "2025-08-23T12:19:34.894Z" },
+]
+
+[[package]]
+name = "python-jsonpath"
+version = "2.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/71/704e2c5d716038c319ce9fb300b2d90f28fca5ee150a15d82a5427f34213/python_jsonpath-2.4.0.tar.gz", hash = "sha256:e44d13bf4e34b25c2b6f75b9cc6cea39711273be745a089e349b74d462cd8bfd", size = 55496, upload-time = "2026-12-11T09:08:50.949Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/45/da/83e189941403223f52e4f094e53c23d0a5b6a720956eb50232a43bbc4a9e/python_jsonpath-2.4.0-py3-none-any.whl", hash = "sha256:424c971c49813ab4bdfca3878eec1ed9445c118699ee8542ce9283b63636703a", size = 69508, upload-time = "2026-12-11T09:08:49.632Z" },
 ]
 
 [[package]]

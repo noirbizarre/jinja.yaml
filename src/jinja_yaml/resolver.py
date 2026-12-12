@@ -19,10 +19,11 @@ see.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, MutableMapping
-from typing import Any, overload
+from typing import Any, NamedTuple, overload
 
 from jinja2 import TemplateError, TemplateSyntaxError, Undefined, UndefinedError
 
+from ._jsonpath import expand_selector
 from .environment import Environment
 from .exceptions import (
     CircularReferenceError,
@@ -86,10 +87,14 @@ def resolve(
     subclass to customize them. Mappings produced by template evaluation retain
     their native type and identity instead of being converted.
 
-    ``types`` maps exact key paths to callables. Each callable receives the
-    fully resolved value at its path, and its result replaces that value before
-    it is cached, so dependent templates receive the converted object. Invalid
-    configuration raises :class:`ValueError`; a failing callable raises
+    ``types`` maps exact key paths (tuples) or JSONPath expressions (strings
+    starting with ``$``) to callables. Each callable receives the fully resolved
+    value at every matched path, and its result replaces that value before it is
+    cached, so dependent templates receive the converted object. JSONPath
+    selectors are matched against the source document, require the optional
+    ``jsonpath`` extra, and may match nothing. Invalid configuration, including
+    two rules matching the same value, raises :class:`ValueError`; a missing
+    ``python-jsonpath`` raises :class:`ImportError`; a failing callable raises
     :class:`TypeConversionError`.
     """
     return _resolve(
@@ -117,37 +122,87 @@ def _resolve(
     return resolver.run()
 
 
-def _validate_converters(
-    document: Document, types: TypeConverters | None
-) -> dict[KeyPath, Callable[[Any], Any]]:
+class _Rule(NamedTuple):
+    """A converter and the JSONPath selector that registered it, if any."""
+
+    converter: Callable[[Any], Any]
+    selector: str | None = None
+
+
+def _describe(path: KeyPath, rule: _Rule) -> str:
+    return repr(rule.selector) if rule.selector is not None else repr(format_key_path(path))
+
+
+def _validate_converters(document: Document, types: TypeConverters | None) -> dict[KeyPath, _Rule]:
     if types is None:
         return {}
     if not isinstance(types, Mapping):
         raise ValueError(
-            f"types must be a mapping of key paths to callables, got {type(types).__name__}"
+            "types must be a mapping of key paths or JSONPath selectors to callables, "
+            f"got {type(types).__name__}"
         )
-    converters: dict[KeyPath, Callable[[Any], Any]] = {}
-    for path, converter in types.items():
-        if (
-            not isinstance(path, tuple)
-            or not path
-            or not all(isinstance(part, (str, int)) and not isinstance(part, bool) for part in path)
-        ):
-            raise ValueError(
-                f"Invalid type conversion path {path!r}: expected a non-empty tuple of "
-                "keys and list indices"
-            )
-        if not callable(converter):
-            raise ValueError(
-                f"Invalid type converter for {format_key_path(path)!r}: "
-                f"{type(converter).__name__} is not callable"
-            )
-        if not _has_path(document, path):
-            raise ValueError(
-                f"Type conversion path {format_key_path(path)!r} does not exist in the document"
-            )
-        converters[path] = converter
+    converters: dict[KeyPath, _Rule] = {}
+    for key, converter in types.items():
+        if isinstance(key, str):
+            _register_selector(converters, document, key, converter)
+        else:
+            _register_path(converters, document, key, converter)
     return converters
+
+
+def _register_selector(
+    converters: dict[KeyPath, _Rule],
+    document: Document,
+    selector: str,
+    converter: Callable[[Any], Any],
+) -> None:
+    if not callable(converter):
+        raise ValueError(
+            f"Invalid type converter for {selector!r}: {type(converter).__name__} is not callable"
+        )
+    for matched in expand_selector(document, selector):
+        if not matched:
+            raise ValueError(
+                f"Invalid type conversion selector {selector!r}: it matches the document root"
+            )
+        _register(converters, matched, _Rule(converter, selector))
+
+
+def _register_path(
+    converters: dict[KeyPath, _Rule],
+    document: Document,
+    path: KeyPath,
+    converter: Callable[[Any], Any],
+) -> None:
+    if (
+        not isinstance(path, tuple)
+        or not path
+        or not all(isinstance(part, (str, int)) and not isinstance(part, bool) for part in path)
+    ):
+        raise ValueError(
+            f"Invalid type conversion path {path!r}: expected a non-empty tuple of "
+            "keys and list indices"
+        )
+    if not callable(converter):
+        raise ValueError(
+            f"Invalid type converter for {format_key_path(path)!r}: "
+            f"{type(converter).__name__} is not callable"
+        )
+    if not _has_path(document, path):
+        raise ValueError(
+            f"Type conversion path {format_key_path(path)!r} does not exist in the document"
+        )
+    _register(converters, path, _Rule(converter))
+
+
+def _register(converters: dict[KeyPath, _Rule], path: KeyPath, rule: _Rule) -> None:
+    existing = converters.get(path)
+    if existing is not None:
+        raise ValueError(
+            f"Conflicting type conversion rules for {format_key_path(path)!r}: "
+            f"{_describe(path, existing)} and {_describe(path, rule)} both match it"
+        )
+    converters[path] = rule
 
 
 def _has_path(document: Document, path: KeyPath) -> bool:
@@ -177,7 +232,7 @@ class _Resolver:
         namespaces: Namespaces,
         environment: Environment,
         mapping_cls: MappingClass,
-        converters: dict[KeyPath, Callable[[Any], Any]],
+        converters: dict[KeyPath, _Rule],
     ) -> None:
         self._document = document.data
         self._origins = document.origins
@@ -268,9 +323,10 @@ class _Resolver:
         return resolved
 
     def _convert(self, value: Any, path: KeyPath) -> Any:
-        converter = self._converters.get(path)
-        if converter is None:
+        rule = self._converters.get(path)
+        if rule is None:
             return value
+        converter = rule.converter
         try:
             return converter(value)
         except Exception as error:
@@ -281,6 +337,7 @@ class _Resolver:
                     target,
                     f"{type(error).__name__}: {error}",
                     dependency_chain=tuple(self._stack),
+                    selector=rule.selector,
                 )
             ) from error
 

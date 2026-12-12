@@ -259,9 +259,50 @@ config = load_dict(
   with something that is not callable raises `ValueError`. Paths inside a
   template-produced value are not in the source document, so convert the
   template's own path instead.
-- Paths are exact. Wildcard selectors are not supported.
+- Tuple paths are exact. To match several nodes, use a JSONPath selector (see
+  below).
 - Without `types`, behavior is unchanged. `types` is accepted by `load`,
   `load_file`, `load_files`, `load_dict` and `resolve`.
+
+#### JSONPath selectors
+
+A key of `types` can also be a [JSONPath][jsonpath] expression, written as a
+string that starts with `$`. One rule then converts every value the expression
+matches. JSONPath support is optional. Install the `jsonpath` extra to use it:
+
+```bash
+pip install "jinja-yaml[jsonpath]"
+```
+
+```python
+from ipaddress import IPv4Network, IPv6Network
+
+from jinja_yaml import load_file
+
+config = load_file(
+    "network.yaml",
+    types={
+        "$.ipv4.network": IPv4Network,  # exact path
+        "$.vlans.*.ipv4.subnet": IPv4Network,  # every VLAN
+        "$.vlans.*.ipv6.prefix": IPv6Network,
+    },
+)
+```
+
+- Tuple paths and JSONPath selectors can be mixed in the same mapping.
+- Each expression is compiled once. Selectors are matched against the source
+  document, before templates are rendered. A template's own node can be matched
+  and converted, but a node that exists only inside a template's output cannot.
+- A selector that matches nothing is ignored.
+- An invalid expression raises `ValueError`. If `python-jsonpath` is not
+  installed, using a selector raises `ImportError` with the install command.
+  Tuple paths and documents without `types` never need it.
+- If two rules match the same value, `ValueError` names the value and both
+  rules.
+- When a converter fails on a value matched by a selector, `TypeConversionError`
+  also exposes the expression as `selector`.
+
+[jsonpath]: https://github.com/jg-rp/python-jsonpath
 
 ### Custom filters, tests and globals
 

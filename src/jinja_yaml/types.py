@@ -34,8 +34,12 @@ type KeyPath = tuple[str | int, ...]
 type MappingClass = type[MutableMapping[str, Any]]
 """A mapping type used to build resolved documents (defaults to :class:`dict`)."""
 
-type TypeConverters = Mapping[KeyPath, Callable[[Any], Any]]
-"""Callables that convert the resolved value found at an exact :data:`KeyPath`."""
+type TypeConverters = Mapping[KeyPath | str, Callable[[Any], Any]]
+"""Callables that convert resolved values.
+
+A key is either an exact :data:`KeyPath` or a JSONPath expression string, which
+may match several nodes and requires the optional ``jsonpath`` extra.
+"""
 
 
 def format_key_path(path: KeyPath) -> str:
