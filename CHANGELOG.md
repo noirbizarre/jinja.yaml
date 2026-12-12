@@ -1,5 +1,28 @@
 # Changelog
 
+## 🚀 0.3.0 (2026-12-12)
+
+### 💫 New features
+
+- add optional JSONPath-based type conversion rules ([#26](https://github.com/noirbizarre/jinja.yaml/issues/26)) [#22](https://github.com/noirbizarre/jinja.yaml/issues/22)
+- add generic type conversion during value resolution ([#24](https://github.com/noirbizarre/jinja.yaml/issues/24))
+
+### 📖 Documentation
+
+- add the dependency install step to the development commands
+- state that load() recognizes only dict mappings
+- list every module in the architecture section
+- use the jinja.yaml distribution name in install commands
+
+### 📦 Build
+
+- **deps**: bump the python-dependencies group across 1 directory with 3 updates ([#21](https://github.com/noirbizarre/jinja.yaml/issues/21))
+
+### 🔧 Refactorings
+
+- **loader**: add a private in-memory loader that returns a source document
+
+
 ## 🚀 0.2.0 (2026-11-06)
 
 ### 💫 New features
