@@ -465,6 +465,11 @@ Supporting modules:
   strict undefined, custom filters/tests/globals).
 - `exceptions.py` — the exception hierarchy.
 - `types.py` — shared type aliases.
+- `provenance.py` — private source-aware documents that carry YAML origins
+  between phases.
+- `_analysis.py` — scope-aware static analysis of the root variables that
+  templates reference, including loader-backed templates.
+- `_jsonpath.py` — optional JSONPath selectors for type conversion.
 - `api.py` — the small public API.
 
 ### How resolution works
