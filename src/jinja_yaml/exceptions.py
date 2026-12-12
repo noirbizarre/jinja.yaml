@@ -154,8 +154,9 @@ class TemplateEvaluationError(InvalidTemplateError):
 class TypeConversionError(ResolutionError):
     """A converter failed on the resolved value at ``path``.
 
-    ``target`` is the converter's name, such as the target class. The original
-    exception is available as ``__cause__``.
+    ``target`` is the converter's name, such as the target class. ``selector`` is
+    the JSONPath expression that matched the value, or ``None`` for an exact key
+    path. The original exception is available as ``__cause__``.
     """
 
     def __init__(
@@ -165,11 +166,14 @@ class TypeConversionError(ResolutionError):
         message: str,
         *,
         dependency_chain: tuple[KeyPath, ...] = (),
+        selector: str | None = None,
     ) -> None:
         self.path = path
         self.target = target
+        self.selector = selector
+        matched = f" (matched by selector {selector!r})" if selector is not None else ""
         super().__init__(
-            f"Failed to convert value at {format_key_path(path)!r} to {target}: {message}",
+            f"Failed to convert value at {format_key_path(path)!r}{matched} to {target}: {message}",
             key_path=path,
             dependency_chain=dependency_chain,
         )
