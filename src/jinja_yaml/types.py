@@ -16,7 +16,7 @@ type MergeStrategy = Literal["strict", "override"]
 type Scalar = str | int | float | bool | None
 """A leaf value in a document tree."""
 
-type Node = Scalar | list["Node"] | dict[str, "Node"]
+type Node = Scalar | list[Node] | dict[str, Node]
 """Any node in a document tree: a scalar, a list or a mapping."""
 
 type Document = dict[str, Node]
