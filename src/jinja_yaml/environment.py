@@ -41,13 +41,12 @@ def _configure_environment(
     globals, so the caller's environment is never mutated. Supplied entries take
     precedence over same-named entries of the base environment.
     """
-    if environment is None:
-        return Environment(filters=filters, tests=tests, globals=globals)
-    configured = environment.overlay()
+    base = Environment() if environment is None else environment
+    configured = base.overlay()
     # ``overlay()`` shares these dictionaries with the original environment.
-    configured.filters = {**environment.filters, **(filters or {})}
-    configured.tests = {**environment.tests, **(tests or {})}
-    configured.globals = {**environment.globals, **(globals or {})}
+    configured.filters = {**base.filters, **(filters or {})}
+    configured.tests = {**base.tests, **(tests or {})}
+    configured.globals = {**base.globals, **(globals or {})}
     return configured
 
 
