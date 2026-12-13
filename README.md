@@ -256,8 +256,9 @@ config = load_dict(
 - A callable that raises produces a `TypeConversionError` with the key path
   (`key_path`), the callable's name (`target`) and the original exception as its
   cause.
-- A path that is empty, malformed, not present in the source document, or paired
-  with something that is not callable raises `ValueError`. Paths inside a
+- A path that is empty, malformed or not present in the source document raises
+  `ValueError`. A converter that is not callable, or a `types` argument that is
+  not a mapping, raises `TypeError`. Paths inside a
   template-produced value are not in the source document, so convert the
   template's own path instead.
 - Tuple paths are exact. To match several nodes, use a JSONPath selector (see

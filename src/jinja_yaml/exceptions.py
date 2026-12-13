@@ -2,8 +2,9 @@
 
 Library-defined domain errors derive from :class:`JinjaYamlError`, so consumers
 can catch that family with a single ``except`` clause while still discriminating
-between individual failure modes. Invalid arguments can raise built-in errors;
-for example, an unknown merge strategy raises :class:`ValueError`.
+between individual failure modes. Invalid arguments raise built-in errors: an
+unknown merge strategy or an invalid conversion path raises :class:`ValueError`,
+and an argument of the wrong type raises :class:`TypeError`.
 
 All messages are descriptive and actionable, and — where relevant — expose the
 offending key path so users can locate the problem in their documents.

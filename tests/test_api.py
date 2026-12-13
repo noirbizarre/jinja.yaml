@@ -84,7 +84,7 @@ def test_load_dispatches_on_iterable_of_paths(write_yaml: Callable[[str, str], P
 
 
 def test_load_rejects_unsupported_source() -> None:
-    with pytest.raises(LoadError):
+    with pytest.raises(TypeError, match="Unsupported source type: int"):
         load(42)  # ty: ignore[invalid-argument-type]
 
 

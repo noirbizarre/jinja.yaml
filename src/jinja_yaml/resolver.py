@@ -158,7 +158,7 @@ def _validate_converters(document: Document, types: TypeConverters | None) -> di
     if types is None:
         return {}
     if not isinstance(types, Mapping):
-        raise ValueError(
+        raise TypeError(
             "types must be a mapping of key paths or JSONPath selectors to callables, "
             f"got {type(types).__name__}"
         )
@@ -178,7 +178,7 @@ def _register_selector(
     converter: Callable[[Any], Any],
 ) -> None:
     if not callable(converter):
-        raise ValueError(
+        raise TypeError(
             f"Invalid type converter for {selector!r}: {type(converter).__name__} is not callable"
         )
     for matched in expand_selector(document, selector):
@@ -205,7 +205,7 @@ def _register_path(
             "keys and list indices"
         )
     if not callable(converter):
-        raise ValueError(
+        raise TypeError(
             f"Invalid type converter for {format_key_path(path)!r}: "
             f"{type(converter).__name__} is not callable"
         )

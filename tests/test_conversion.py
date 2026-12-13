@@ -95,13 +95,17 @@ def test_omitted_types_leaves_values_unchanged() -> None:
         {"net": IPv4Network},
         {("net", 1.5): IPv4Network},
         {(True,): IPv4Network},
-        {("net",): "IPv4Network"},
         {("missing",): IPv4Network},
         {("net", "child"): IPv4Network},
         {("items", 5): IPv4Network},
-        [("net",)],
     ],
 )
 def test_invalid_configuration_raises_value_error(types: Any) -> None:
     with pytest.raises(ValueError, match=r"(?i)type conversion|types must|converter"):
         load_dict({"net": "10.0.0.0/24", "items": [1]}, types=types)
+
+
+@pytest.mark.parametrize("types", [{("net",): "IPv4Network"}, [("net",)]])
+def test_invalid_converter_or_types_argument_raises_type_error(types: Any) -> None:
+    with pytest.raises(TypeError, match=r"(?i)types must|converter"):
+        load_dict({"net": "10.0.0.0/24"}, types=types)

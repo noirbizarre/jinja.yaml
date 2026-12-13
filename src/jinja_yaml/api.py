@@ -17,7 +17,6 @@ from typing import Any, cast, overload
 
 from . import loader
 from .environment import Environment
-from .exceptions import LoadError
 from .merger import _merge, _validate_merge_strategy
 from .resolver import _resolve
 from .types import MappingClass, MergeStrategy, Namespaces, ResolvedDocument, TypeConverters
@@ -239,7 +238,7 @@ def load(
     recognized and are treated as iterables of paths. ``merge_strategy`` controls cross-source
     conflicts for iterable inputs (see :func:`load_files`). For single-source
     inputs it is validated but has no effect. Unknown strategies raise
-    :class:`ValueError`.
+    :class:`ValueError`, and a source of any other type raises :class:`TypeError`.
     """
     _validate_merge_strategy(merge_strategy)
     if isinstance(source, dict):
@@ -276,4 +275,4 @@ def load(
             types=types,
             mapping_cls=mapping_cls,
         )
-    raise LoadError(f"Unsupported source type: {type(source).__name__}")
+    raise TypeError(f"Unsupported source type: {type(source).__name__}")

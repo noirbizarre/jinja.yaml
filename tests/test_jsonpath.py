@@ -86,7 +86,7 @@ def test_selector_matching_root_is_rejected() -> None:
 
 
 def test_selector_requires_callable() -> None:
-    with pytest.raises(ValueError, match="not callable"):
+    with pytest.raises(TypeError, match="not callable"):
         load_dict({"a": 1}, types={"$.a": "int"})  # ty: ignore[invalid-argument-type]
 
 
