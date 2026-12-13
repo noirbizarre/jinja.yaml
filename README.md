@@ -91,7 +91,8 @@ config = load_files(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy=
 config = load_dict({"fqdn": "nas.{{ domain }}", "domain": "home.arpa"})
 
 # `load` dispatches on the type of its argument: a path, an iterable of paths,
-# or a `dict` (other mapping types are treated as iterables of paths)
+# or a `dict` (other mapping types are treated as iterables of paths).
+# Any other type raises `TypeError`.
 config = load("config.jinja.yaml")
 config = load(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy="override")
 config = load({"key": "{{ other }}", "other": "value"})
@@ -206,7 +207,7 @@ raw template strings conflict even if they would render to the same value.
 
 The public `MergeStrategy` type alias describes the two supported strings.
 Unknown strategies raise `ValueError` before sources are consumed or files read.
-For a single path or in-memory mapping passed to `load()`, the strategy is
+For a single path or `dict` passed to `load()`, the strategy is
 validated but has no effect. `load_file()` and `load_dict()` do not need a merge
 option. Duplicate keys within one YAML mapping remain errors under either policy.
 
@@ -264,7 +265,8 @@ config = load_dict(
 - Tuple paths are exact. To match several nodes, use a JSONPath selector (see
   below).
 - Without `types`, behavior is unchanged. `types` is accepted by `load`,
-  `load_file`, `load_files`, `load_dict` and `resolve`.
+  `load_file`, `load_files`, `load_dict` and `resolve`. `resolve` is not
+  exported by the package; import it with `from jinja_yaml.resolver import resolve`.
 
 #### JSONPath selectors
 
@@ -296,7 +298,9 @@ config = load_file(
   document, before templates are rendered. A template's own node can be matched
   and converted, but a node that exists only inside a template's output cannot.
 - A selector that matches nothing is ignored.
-- An invalid expression raises `ValueError`. If `python-jsonpath` is not
+- Every string key is read as a selector. A string that does not start with `$`,
+  an invalid expression, and the selector `$` (which matches the whole document)
+  each raise `ValueError`. If `python-jsonpath` is not
   installed, using a selector raises `ImportError` with the install command.
   Tuple paths and documents without `types` never need it.
 - If two rules match the same value, `ValueError` names the value and both
