@@ -182,12 +182,12 @@ class TypeConversionError(ResolutionError):
 class CircularReferenceError(ResolutionError):
     """Raised when keys reference each other in a cycle.
 
-    The :attr:`path` attribute exposes the ordered cycle of key paths, and the
-    string representation renders it as ``a -> b -> c -> a``.
+    The :attr:`cycle` attribute exposes the ordered, closed cycle of key paths, and
+    the string representation renders it as ``a -> b -> c -> a``.
     """
 
     def __init__(self, cycle: list[KeyPath], *, location: SourceLocation | None = None) -> None:
-        self.path = cycle
+        self.cycle = cycle
         rendered = " -> ".join(format_key_path(node) for node in cycle)
         super().__init__(
             f"Circular reference detected: {rendered}",

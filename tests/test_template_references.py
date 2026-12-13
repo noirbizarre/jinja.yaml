@@ -131,7 +131,7 @@ def test_loaded_template_can_close_a_configuration_cycle() -> None:
     env = environment({"part": "{{ other }}"})
     with pytest.raises(CircularReferenceError) as excinfo:
         load_dict({"result": '{% include "part" %}', "other": "{{ result }}"}, environment=env)
-    assert excinfo.value.path == [("result",), ("other",), ("result",)]
+    assert excinfo.value.cycle == [("result",), ("other",), ("result",)]
 
 
 def test_dynamic_target_dependencies_are_not_guessed() -> None:

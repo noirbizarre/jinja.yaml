@@ -176,8 +176,8 @@ def test_cycle_has_common_diagnostic_context_and_closed_path() -> None:
         load_dict({"a": [{"ref": "{{ b }}"}], "b": "{{ a }}"})
     error = excinfo.value
     assert error.key_path == ("a",)
-    assert error.dependency_chain == tuple(error.path)
-    assert error.path == [("a",), ("a", 0), ("a", 0, "ref"), ("b",), ("a",)]
+    assert error.dependency_chain == tuple(error.cycle)
+    assert error.cycle == [("a",), ("a", 0), ("a", 0, "ref"), ("b",), ("a",)]
     assert "a[0].ref" in str(error)
     assert error.__cause__ is None
 

@@ -360,7 +360,7 @@ All resolution failures derive from `ResolutionError` (and `JinjaYamlError`):
 - `InvalidTemplateError`: invalid syntax or failed static template analysis.
 - `TemplateEvaluationError`: evaluation failed, including Python exceptions from
   filters, globals, or template operators. Also an `InvalidTemplateError`.
-- `CircularReferenceError`: a dependency cycle; `.path` is the ordered, closed
+- `CircularReferenceError`: a dependency cycle; `.cycle` is the ordered, closed
   list of key paths, such as `[("a",), ("b",), ("a",)]`.
 
 Errors expose `.key_path` (the failing key as a tuple), `.dependency_chain`
