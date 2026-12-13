@@ -320,6 +320,24 @@ load_dict({"x": "{{ 'hi' | shout }}-{{ answer }}"}, environment=env)
 # {"x": "HI-42"}
 ```
 
+For simple cases, pass `filters`, `tests` and `globals` directly to `load`,
+`load_file`, `load_files`, `load_dict` and `resolve`, without building an
+environment:
+
+```python
+load_dict(
+    {"x": "{{ 'hi' | shout }}-{{ answer }}"},
+    filters={"shout": str.upper},
+    globals={"answer": 42},
+)
+# {"x": "HI-42"}
+```
+
+When `environment` is also given, it is the base: the supplied entries are added
+to it and replace same-named entries. The environment you pass is not modified;
+each call works on an isolated copy that keeps its class (including subclasses
+of `Environment`) and its configuration.
+
 ### Errors
 
 ```python

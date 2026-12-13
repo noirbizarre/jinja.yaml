@@ -3,11 +3,15 @@
 These functions compose loading, merging and resolution, returning a fully
 resolved plain :class:`dict` by default. ``mapping_cls`` customizes structural
 document mappings; mappings produced by templates retain their native types.
+
+``filters``, ``tests`` and ``globals`` are added to the base ``environment``
+(the default one when omitted) and replace same-named entries. The caller's
+environment is not mutated; each call configures one isolated copy.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping
 from pathlib import Path
 from typing import Any, cast, overload
 
@@ -27,6 +31,9 @@ def load_file(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
@@ -37,6 +44,9 @@ def load_file[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
@@ -47,6 +57,9 @@ def load_file(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
@@ -56,6 +69,9 @@ def load_file(
         document,
         namespaces=namespaces,
         environment=environment,
+        filters=filters,
+        tests=tests,
+        globals=globals,
         types=types,
         mapping_cls=mapping_cls,
     ).data
@@ -68,6 +84,9 @@ def load_files(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
@@ -79,6 +98,9 @@ def load_files[M: MutableMapping[str, Any]](
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
@@ -90,6 +112,9 @@ def load_files(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
@@ -106,6 +131,9 @@ def load_files(
         merged,
         namespaces=namespaces,
         environment=environment,
+        filters=filters,
+        tests=tests,
+        globals=globals,
         types=types,
         mapping_cls=mapping_cls,
     ).data
@@ -117,6 +145,9 @@ def load_dict(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
@@ -127,6 +158,9 @@ def load_dict[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
@@ -137,6 +171,9 @@ def load_dict(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
@@ -146,6 +183,9 @@ def load_dict(
         document,
         namespaces=namespaces,
         environment=environment,
+        filters=filters,
+        tests=tests,
+        globals=globals,
         types=types,
         mapping_cls=mapping_cls,
     ).data
@@ -158,6 +198,9 @@ def load(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
@@ -169,6 +212,9 @@ def load[M: MutableMapping[str, Any]](
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
@@ -180,6 +226,9 @@ def load(
     merge_strategy: MergeStrategy = "strict",
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
@@ -198,6 +247,9 @@ def load(
             cast("dict[str, Any]", source),
             namespaces=namespaces,
             environment=environment,
+            filters=filters,
+            tests=tests,
+            globals=globals,
             types=types,
             mapping_cls=mapping_cls,
         )
@@ -206,6 +258,9 @@ def load(
             source,
             namespaces=namespaces,
             environment=environment,
+            filters=filters,
+            tests=tests,
+            globals=globals,
             types=types,
             mapping_cls=mapping_cls,
         )
@@ -215,6 +270,9 @@ def load(
             merge_strategy=merge_strategy,
             namespaces=namespaces,
             environment=environment,
+            filters=filters,
+            tests=tests,
+            globals=globals,
             types=types,
             mapping_cls=mapping_cls,
         )
