@@ -154,11 +154,27 @@ def _describe(path: KeyPath, rule: _Rule) -> str:
     return repr(rule.selector) if rule.selector is not None else repr(format_key_path(path))
 
 
+def _syntax_error(
+    path: KeyPath,
+    error: TemplateSyntaxError,
+    *,
+    dependency_chain: tuple[KeyPath, ...] = (),
+) -> InvalidTemplateError:
+    """Describe a template syntax error the same way in every phase."""
+    template = f" in template {error.name!r}" if error.name else ""
+    return InvalidTemplateError(
+        path,
+        f"{error}{template}",
+        dependency_chain=dependency_chain,
+        location=SourceLocation(error.filename or error.name, error.lineno),
+    )
+
+
 def _validate_converters(document: Document, types: TypeConverters | None) -> dict[KeyPath, _Rule]:
     if types is None:
         return {}
     if not isinstance(types, Mapping):
-        raise ValueError(
+        raise TypeError(
             "types must be a mapping of key paths or JSONPath selectors to callables, "
             f"got {type(types).__name__}"
         )
@@ -178,7 +194,7 @@ def _register_selector(
     converter: Callable[[Any], Any],
 ) -> None:
     if not callable(converter):
-        raise ValueError(
+        raise TypeError(
             f"Invalid type converter for {selector!r}: {type(converter).__name__} is not callable"
         )
     for matched in expand_selector(document, selector):
@@ -205,7 +221,7 @@ def _register_path(
             "keys and list indices"
         )
     if not callable(converter):
-        raise ValueError(
+        raise TypeError(
             f"Invalid type converter for {format_key_path(path)!r}: "
             f"{type(converter).__name__} is not callable"
         )
@@ -313,14 +329,7 @@ class _Resolver:
         try:
             references = tuple(sorted(self._env.referenced_paths(source), key=_sort_key))
         except TemplateSyntaxError as error:
-            template = f" in template {error.name!r}" if error.name else ""
-            raise self._error(
-                InvalidTemplateError(
-                    path,
-                    f"{error}{template}",
-                    location=SourceLocation(error.filename or error.name, error.lineno),
-                )
-            ) from error
+            raise self._error(_syntax_error(path, error)) from error
         except (TemplateError, TypeError) as error:
             raise self._error(
                 InvalidTemplateError(path, f"Failed to analyze template: {error}")
@@ -423,12 +432,7 @@ class _Resolver:
             ) from error
         except TemplateSyntaxError as error:
             raise self._error(
-                InvalidTemplateError(
-                    path,
-                    str(error),
-                    dependency_chain=tuple(self._stack),
-                    location=SourceLocation(error.filename or error.name, error.lineno),
-                )
+                _syntax_error(path, error, dependency_chain=tuple(self._stack))
             ) from error
         except Exception as error:
             # Jinja lets Python errors from operators, filters and globals escape.

@@ -91,7 +91,8 @@ config = load_files(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy=
 config = load_dict({"fqdn": "nas.{{ domain }}", "domain": "home.arpa"})
 
 # `load` dispatches on the type of its argument: a path, an iterable of paths,
-# or a `dict` (other mapping types are treated as iterables of paths)
+# or a `dict` (other mapping types are treated as iterables of paths).
+# Any other type raises `TypeError`.
 config = load("config.jinja.yaml")
 config = load(["base.jinja.yaml", "overrides.jinja.yaml"], merge_strategy="override")
 config = load({"key": "{{ other }}", "other": "value"})
@@ -174,7 +175,7 @@ load_dict({"base": "8080", "copy": "{{ base }}"})
 For example, the low-level merge operation works on raw mappings:
 
 ```python
-from jinja_yaml.merger import merge
+from jinja_yaml import merge
 
 merge(
     [
@@ -185,6 +186,11 @@ merge(
 )
 # {"service": {"port": 443, "host": "localhost"}, "items": [3]}
 ```
+
+`resolve()` is the matching low-level operation: it renders the templates of a
+raw document, such as the output of `merge()`, and returns a new document. It
+accepts the same `namespaces`, `environment`, `filters`, `tests`, `globals` and
+`types` options as `load()`.
 
 The same policy applies across any number of sources, in iterable order.
 Unmentioned mapping children survive; an empty mapping does not clear an earlier
@@ -206,7 +212,7 @@ raw template strings conflict even if they would render to the same value.
 
 The public `MergeStrategy` type alias describes the two supported strings.
 Unknown strategies raise `ValueError` before sources are consumed or files read.
-For a single path or in-memory mapping passed to `load()`, the strategy is
+For a single path or `dict` passed to `load()`, the strategy is
 validated but has no effect. `load_file()` and `load_dict()` do not need a merge
 option. Duplicate keys within one YAML mapping remain errors under either policy.
 
@@ -256,8 +262,9 @@ config = load_dict(
 - A callable that raises produces a `TypeConversionError` with the key path
   (`key_path`), the callable's name (`target`) and the original exception as its
   cause.
-- A path that is empty, malformed, not present in the source document, or paired
-  with something that is not callable raises `ValueError`. Paths inside a
+- A path that is empty, malformed or not present in the source document raises
+  `ValueError`. A converter that is not callable, or a `types` argument that is
+  not a mapping, raises `TypeError`. Paths inside a
   template-produced value are not in the source document, so convert the
   template's own path instead.
 - Tuple paths are exact. To match several nodes, use a JSONPath selector (see
@@ -295,7 +302,9 @@ config = load_file(
   document, before templates are rendered. A template's own node can be matched
   and converted, but a node that exists only inside a template's output cannot.
 - A selector that matches nothing is ignored.
-- An invalid expression raises `ValueError`. If `python-jsonpath` is not
+- Every string key is read as a selector. A string that does not start with `$`,
+  an invalid expression, and the selector `$` (which matches the whole document)
+  each raise `ValueError`. If `python-jsonpath` is not
   installed, using a selector raises `ImportError` with the install command.
   Tuple paths and documents without `types` never need it.
 - If two rules match the same value, `ValueError` names the value and both
@@ -360,7 +369,7 @@ All resolution failures derive from `ResolutionError` (and `JinjaYamlError`):
 - `InvalidTemplateError`: invalid syntax or failed static template analysis.
 - `TemplateEvaluationError`: evaluation failed, including Python exceptions from
   filters, globals, or template operators. Also an `InvalidTemplateError`.
-- `CircularReferenceError`: a dependency cycle; `.path` is the ordered, closed
+- `CircularReferenceError`: a dependency cycle; `.cycle` is the ordered, closed
   list of key paths, such as `[("a",), ("b",), ("a",)]`.
 
 Errors expose `.key_path` (the failing key as a tuple), `.dependency_chain`

@@ -20,6 +20,8 @@ from .exceptions import (
     TemplateEvaluationError,
     TypeConversionError,
 )
+from .merger import merge
+from .resolver import resolve
 from .types import MergeStrategy, TypeConverters
 
 try:
@@ -55,4 +57,6 @@ __all__ = [
     "load_dict",
     "load_file",
     "load_files",
+    "merge",
+    "resolve",
 ]

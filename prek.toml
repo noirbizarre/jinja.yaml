@@ -74,7 +74,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/astral-sh/ty-pre-commit"
-rev = "v0.0.95"
+rev = "v1.4.0"
 
 # The type checker runs over the whole project rather than over the staged
 # files: a type error is rarely in the file that introduced it, and checking

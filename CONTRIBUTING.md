@@ -13,7 +13,7 @@ mise install
 its postinstall hook also installs the project with every dependency group
 and all extras, keeping the lockfile unchanged.
 
-A freshly rendered project has no dependency lockfile yet, so create it with:
+If `uv.lock` does not exist yet, as in a freshly rendered project, create it with:
 
 ```bash
 mise run install
@@ -29,6 +29,8 @@ grow one.
 mise run test          # the test suite
 mise run cover         # ... with coverage
 mise run lint          # ruff
+mise run spell         # typos
+mise run lint:actions  # actionlint on the GitHub Actions workflows
 mise run format        # ruff, rewriting
 mise run typecheck     # ty
 mise run ci            # core Python quality checks: format, lint, types, coverage

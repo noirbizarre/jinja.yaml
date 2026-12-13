@@ -17,7 +17,6 @@ from typing import Any, cast, overload
 
 from . import loader
 from .environment import Environment
-from .exceptions import LoadError
 from .merger import _merge, _validate_merge_strategy
 from .resolver import _resolve
 from .types import MappingClass, MergeStrategy, Namespaces, ResolvedDocument, TypeConverters
@@ -125,7 +124,7 @@ def load_files(
     Unknown strategies raise :class:`ValueError` before files are read.
     """
     _validate_merge_strategy(merge_strategy)
-    documents = [loader._load_path(path) for path in paths]
+    documents = loader._load_paths(paths)
     merged = _merge(documents, merge_strategy=merge_strategy)
     return _resolve(
         merged,
@@ -239,8 +238,21 @@ def load(
     recognized and are treated as iterables of paths. ``merge_strategy`` controls cross-source
     conflicts for iterable inputs (see :func:`load_files`). For single-source
     inputs it is validated but has no effect. Unknown strategies raise
-    :class:`ValueError`.
+    :class:`ValueError`, and a source of any other type raises :class:`TypeError`.
     """
+    if not isinstance(source, (dict, str, Path)) and isinstance(source, Iterable):
+        # load_files validates the strategy before it consumes any path.
+        return load_files(
+            source,
+            merge_strategy=merge_strategy,
+            namespaces=namespaces,
+            environment=environment,
+            filters=filters,
+            tests=tests,
+            globals=globals,
+            types=types,
+            mapping_cls=mapping_cls,
+        )
     _validate_merge_strategy(merge_strategy)
     if isinstance(source, dict):
         return load_dict(
@@ -264,16 +276,4 @@ def load(
             types=types,
             mapping_cls=mapping_cls,
         )
-    if isinstance(source, Iterable):
-        return load_files(
-            source,
-            merge_strategy=merge_strategy,
-            namespaces=namespaces,
-            environment=environment,
-            filters=filters,
-            tests=tests,
-            globals=globals,
-            types=types,
-            mapping_cls=mapping_cls,
-        )
-    raise LoadError(f"Unsupported source type: {type(source).__name__}")
+    raise TypeError(f"Unsupported source type: {type(source).__name__}")

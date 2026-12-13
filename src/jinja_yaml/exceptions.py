@@ -2,8 +2,9 @@
 
 Library-defined domain errors derive from :class:`JinjaYamlError`, so consumers
 can catch that family with a single ``except`` clause while still discriminating
-between individual failure modes. Invalid arguments can raise built-in errors;
-for example, an unknown merge strategy raises :class:`ValueError`.
+between individual failure modes. Invalid arguments raise built-in errors: an
+unknown merge strategy or an invalid conversion path raises :class:`ValueError`,
+and an argument of the wrong type raises :class:`TypeError`.
 
 All messages are descriptive and actionable, and — where relevant — expose the
 offending key path so users can locate the problem in their documents.
@@ -26,6 +27,20 @@ class LoadError(JinjaYamlError):
 
 class MergeError(JinjaYamlError):
     """Base class for errors occurring while merging documents."""
+
+
+@dataclass(frozen=True)
+class SourceLocation:
+    """Optional source metadata, with one-based line and column numbers.
+
+    Coordinates refer to ``source`` when named, otherwise to the value's
+    template text. Configuration origins use YAML value-node coordinates;
+    template syntax locations remain relative to the template's own text.
+    """
+
+    source: str | None = None
+    line: int | None = None
+    column: int | None = None
 
 
 class DuplicateKeyError(LoadError, MergeError):
@@ -55,20 +70,6 @@ class NamespaceCollisionError(JinjaYamlError):
             f"Namespace collision: {name!r} is a reserved injected namespace "
             f"and cannot be used as a top-level document key"
         )
-
-
-@dataclass(frozen=True)
-class SourceLocation:
-    """Optional source metadata, with one-based line and column numbers.
-
-    Coordinates refer to ``source`` when named, otherwise to the value's
-    template text. Configuration origins use YAML value-node coordinates;
-    template syntax locations remain relative to the template's own text.
-    """
-
-    source: str | None = None
-    line: int | None = None
-    column: int | None = None
 
 
 class ResolutionError(JinjaYamlError):
@@ -112,7 +113,6 @@ class MissingReferenceError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         location: SourceLocation | None = None,
     ) -> None:
-        self.path = path
         self.reference = reference
         detail = message or f"reference to undefined key or namespace {reference!r}"
         super().__init__(
@@ -138,7 +138,6 @@ class InvalidTemplateError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         location: SourceLocation | None = None,
     ) -> None:
-        self.path = path
         super().__init__(
             f"Invalid template at {format_key_path(path)!r}: {message}",
             key_path=path,
@@ -168,7 +167,6 @@ class TypeConversionError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         selector: str | None = None,
     ) -> None:
-        self.path = path
         self.target = target
         self.selector = selector
         matched = f" (matched by selector {selector!r})" if selector is not None else ""
@@ -182,12 +180,12 @@ class TypeConversionError(ResolutionError):
 class CircularReferenceError(ResolutionError):
     """Raised when keys reference each other in a cycle.
 
-    The :attr:`path` attribute exposes the ordered cycle of key paths, and the
-    string representation renders it as ``a -> b -> c -> a``.
+    The :attr:`cycle` attribute exposes the ordered, closed cycle of key paths, and
+    the string representation renders it as ``a -> b -> c -> a``.
     """
 
     def __init__(self, cycle: list[KeyPath], *, location: SourceLocation | None = None) -> None:
-        self.path = cycle
+        self.cycle = cycle
         rendered = " -> ".join(format_key_path(node) for node in cycle)
         super().__init__(
             f"Circular reference detected: {rendered}",
