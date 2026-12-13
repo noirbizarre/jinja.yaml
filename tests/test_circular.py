@@ -42,13 +42,30 @@ def test_nested_list_cycle_is_detected_before_rendering() -> None:
     document = {"first": "{{ record() }}", "a": ["{{ b }}"], "b": "{{ a[0] }}"}
     with pytest.raises(CircularReferenceError) as excinfo:
         load_dict(document, environment=environment)
-    assert str(excinfo.value) == "Circular reference detected: a -> a[0] -> b -> a"
+    assert str(excinfo.value) == "Circular reference detected: a[0] -> b -> a[0]"
     assert rendered == []
 
 
-def test_sibling_references_still_require_the_whole_root() -> None:
-    with pytest.raises(CircularReferenceError):
-        load_dict({"settings": {"host": "localhost", "url": "{{ settings.host }}"}})
+def test_sibling_references_do_not_require_the_whole_root() -> None:
+    document = {"settings": {"host": "localhost", "url": "http://{{ settings.host }}"}}
+    assert load_dict(document) == {
+        "settings": {"host": "localhost", "url": "http://localhost"},
+    }
+
+
+def test_referencing_an_enclosing_container_is_a_cycle() -> None:
+    with pytest.raises(CircularReferenceError) as excinfo:
+        load_dict({"settings": {"host": "localhost", "copy": "{{ settings }}"}})
+    assert str(excinfo.value) == (
+        "Circular reference detected: settings -> settings.copy -> settings"
+    )
+
+
+def test_cycle_between_nested_keys_reports_nested_paths() -> None:
+    document = {"a": {"x": "{{ b.y }}"}, "b": {"y": "{{ a.x }}"}}
+    with pytest.raises(CircularReferenceError) as excinfo:
+        load_dict(document)
+    assert str(excinfo.value) == "Circular reference detected: a.x -> b.y -> a.x"
 
 
 def test_multiple_references_have_a_stable_cycle_path() -> None:
