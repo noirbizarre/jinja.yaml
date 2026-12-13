@@ -112,7 +112,6 @@ class MissingReferenceError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         location: SourceLocation | None = None,
     ) -> None:
-        self.path = path
         self.reference = reference
         detail = message or f"reference to undefined key or namespace {reference!r}"
         super().__init__(
@@ -138,7 +137,6 @@ class InvalidTemplateError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         location: SourceLocation | None = None,
     ) -> None:
-        self.path = path
         super().__init__(
             f"Invalid template at {format_key_path(path)!r}: {message}",
             key_path=path,
@@ -168,7 +166,6 @@ class TypeConversionError(ResolutionError):
         dependency_chain: tuple[KeyPath, ...] = (),
         selector: str | None = None,
     ) -> None:
-        self.path = path
         self.target = target
         self.selector = selector
         matched = f" (matched by selector {selector!r})" if selector is not None else ""
