@@ -240,6 +240,19 @@ def load(
     inputs it is validated but has no effect. Unknown strategies raise
     :class:`ValueError`, and a source of any other type raises :class:`TypeError`.
     """
+    if not isinstance(source, (dict, str, Path)) and isinstance(source, Iterable):
+        # load_files validates the strategy before it consumes any path.
+        return load_files(
+            source,
+            merge_strategy=merge_strategy,
+            namespaces=namespaces,
+            environment=environment,
+            filters=filters,
+            tests=tests,
+            globals=globals,
+            types=types,
+            mapping_cls=mapping_cls,
+        )
     _validate_merge_strategy(merge_strategy)
     if isinstance(source, dict):
         return load_dict(
@@ -255,18 +268,6 @@ def load(
     if isinstance(source, (str, Path)):
         return load_file(
             source,
-            namespaces=namespaces,
-            environment=environment,
-            filters=filters,
-            tests=tests,
-            globals=globals,
-            types=types,
-            mapping_cls=mapping_cls,
-        )
-    if isinstance(source, Iterable):
-        return load_files(
-            source,
-            merge_strategy=merge_strategy,
             namespaces=namespaces,
             environment=environment,
             filters=filters,

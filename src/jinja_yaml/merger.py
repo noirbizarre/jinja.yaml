@@ -24,6 +24,7 @@ def merge(documents: Iterable[Document], *, merge_strategy: MergeStrategy = "str
     Strict merging retains the first Python-equal leaf; override retains the last.
     Unknown strategies raise :class:`ValueError`, even for empty input.
     """
+    _validate_merge_strategy(merge_strategy)
     return _merge(
         (_SourceDocument(document) for document in documents), merge_strategy=merge_strategy
     ).data
@@ -38,7 +39,7 @@ def _validate_merge_strategy(merge_strategy: MergeStrategy) -> None:
 def _merge(
     documents: Iterable[_SourceDocument[Document]], *, merge_strategy: MergeStrategy = "strict"
 ) -> _SourceDocument[Document]:
-    _validate_merge_strategy(merge_strategy)
+    """Merge source documents; callers validate ``merge_strategy`` first."""
     result: _SourceDocument[Document] = _SourceDocument({})
     for document in documents:
         _merge_into(
