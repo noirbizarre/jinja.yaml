@@ -29,6 +29,20 @@ class MergeError(JinjaYamlError):
     """Base class for errors occurring while merging documents."""
 
 
+@dataclass(frozen=True)
+class SourceLocation:
+    """Optional source metadata, with one-based line and column numbers.
+
+    Coordinates refer to ``source`` when named, otherwise to the value's
+    template text. Configuration origins use YAML value-node coordinates;
+    template syntax locations remain relative to the template's own text.
+    """
+
+    source: str | None = None
+    line: int | None = None
+    column: int | None = None
+
+
 class DuplicateKeyError(LoadError, MergeError):
     """Raised for repeated YAML keys or conflicting merged values.
 
@@ -56,20 +70,6 @@ class NamespaceCollisionError(JinjaYamlError):
             f"Namespace collision: {name!r} is a reserved injected namespace "
             f"and cannot be used as a top-level document key"
         )
-
-
-@dataclass(frozen=True)
-class SourceLocation:
-    """Optional source metadata, with one-based line and column numbers.
-
-    Coordinates refer to ``source`` when named, otherwise to the value's
-    template text. Configuration origins use YAML value-node coordinates;
-    template syntax locations remain relative to the template's own text.
-    """
-
-    source: str | None = None
-    line: int | None = None
-    column: int | None = None
 
 
 class ResolutionError(JinjaYamlError):
