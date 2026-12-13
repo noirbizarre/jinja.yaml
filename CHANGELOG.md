@@ -1,5 +1,40 @@
 # Changelog
 
+## 🚀 0.4.0 (2026-12-13)
+
+### 🚨 Breaking changes
+
+- **exceptions**: drop the path alias of key_path on resolution errors
+- **exceptions**: rename CircularReferenceError.path to cycle
+- raise TypeError for arguments of the wrong type
+
+### 💫 New features
+
+- **api**: accept filters, tests and globals in the loading entry points ([#31](https://github.com/noirbizarre/jinja.yaml/issues/31))
+- **resolver**: track dependencies per key path instead of per root key ([#28](https://github.com/noirbizarre/jinja.yaml/issues/28))
+- export merge and resolve from the package
+
+### 📖 Documentation
+
+- **contributing**: list the spell and lint:actions tasks and align install with the postinstall step
+- **readme**: document the resolve import path, selector rules and TypeError from load
+
+### 📦 Build
+
+- **deps**: refresh uv.lock and raise the ty floor to 1.4.0
+
+### 🔧 Refactorings
+
+- **api**: validate merge_strategy once per loading path
+- **environment**: configure the default and the supplied environment the same way
+- **exceptions**: define SourceLocation before its first use
+- **loader**: share the mapping check and the cycle guard
+- **loader**: add a private multi-file loader mirroring the single-file one
+- **merger**: rename _copy_node to _clone_node to avoid clashing with the loader helper
+- **resolver**: share one template syntax error builder between analysis and rendering
+- **types**: drop unneeded quotes in the Node type alias
+
+
 ## 🚀 0.3.0 (2026-12-12)
 
 ### 💫 New features
