@@ -12,6 +12,7 @@ from jinja2 import Environment as JinjaEnvironment
 from jinja_yaml import load_dict
 from jinja_yaml.environment import Environment
 from jinja_yaml.exceptions import CircularReferenceError, InvalidTemplateError, ResolutionError
+from jinja_yaml.types import KeyPath
 
 
 def environment(templates: dict[str, str]) -> Environment:
@@ -163,9 +164,9 @@ def test_analysis_is_reused_when_building_render_context() -> None:
     class CountingEnvironment(Environment):
         calls = 0
 
-        def referenced_variables(self, source: str) -> set[str]:
+        def referenced_paths(self, source: str) -> set[KeyPath]:
             self.calls += 1
-            return super().referenced_variables(source)
+            return super().referenced_paths(source)
 
     env = CountingEnvironment(loader=DictLoader({"part": "{{ value }}"}))
     assert (

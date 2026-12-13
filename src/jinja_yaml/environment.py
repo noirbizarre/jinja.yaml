@@ -21,6 +21,7 @@ from jinja2 import StrictUndefined, Undefined
 from jinja2.nativetypes import NativeEnvironment
 
 from ._analysis import TemplateAnalysis
+from .types import KeyPath
 
 __all__ = ["Environment"]
 
@@ -74,3 +75,15 @@ class Environment(NativeEnvironment):
         rules; dynamic targets cannot contribute additional dependencies.
         """
         return TemplateAnalysis(self).variables(source)
+
+    def referenced_paths(self, source: str) -> set[KeyPath]:
+        """Return the key paths of the undeclared variables read by ``source``.
+
+        Like :meth:`referenced_variables`, but each root is narrowed to the
+        constant accesses applied to it: ``data.domain`` yields
+        ``("data", "domain")`` and ``hosts[0].name`` yields
+        ``("hosts", 0, "name")``. A root that is used whole, or with a computed
+        key, yields the bare path ``("data",)``, which stands for everything
+        under it. The resolver uses these paths to build its dependency graph.
+        """
+        return TemplateAnalysis(self).paths(source)

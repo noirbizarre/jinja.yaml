@@ -15,6 +15,7 @@ from jinja2.visitor import NodeTransformer
 
 if TYPE_CHECKING:
     from .environment import Environment
+    from .types import KeyPath
 
 
 class _ExternalReads(TrackingCodeGenerator):
@@ -33,6 +34,68 @@ def _external_reads(tree: nodes.Template, environment: Environment) -> set[str]:
     return generator.undeclared_identifiers
 
 
+def _constant_key(node: nodes.Expr) -> str | int | None:
+    """Return a subscript that selects one fixed key, or ``None`` for anything else."""
+    if not isinstance(node, nodes.Const) or isinstance(node.value, bool):
+        return None
+    if isinstance(node.value, str) or (isinstance(node.value, int) and node.value >= 0):
+        return node.value
+    return None
+
+
+type _Access = nodes.Getattr | nodes.Getitem
+
+
+def _access_key(access: _Access) -> str | int | None:
+    return access.attr if isinstance(access, nodes.Getattr) else _constant_key(access.arg)
+
+
+class _Chains:
+    """Collect, per root name, the constant access chains applied to it.
+
+    Scope is deliberately ignored: a local variable that shadows an external
+    root only adds dependencies, it never hides one.
+    """
+
+    def __init__(self, tree: nodes.Template) -> None:
+        self.chains: dict[str, set[KeyPath]] = {}
+        self.visit(tree)
+
+    def add(self, name: str, keys: list[str | int]) -> None:
+        self.chains.setdefault(name, set()).add((name, *keys))
+
+    def visit(self, node: nodes.Node) -> None:
+        if isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            self.visit_access(node)
+        elif isinstance(node, nodes.Name):
+            if node.ctx == "load":
+                self.add(node.name, [])
+        else:
+            for child in node.iter_child_nodes():
+                self.visit(child)
+
+    def visit_access(self, outermost: _Access) -> None:
+        # Outermost access first; the innermost one is applied to the base.
+        spine: list[_Access] = []
+        base: nodes.Node = outermost
+        while isinstance(base, (nodes.Getattr, nodes.Getitem)):
+            spine.append(base)
+            base = base.node
+        if isinstance(base, nodes.Name) and base.ctx == "load":
+            keys: list[str | int] = []
+            for access in reversed(spine):
+                key = _access_key(access)
+                if key is None:
+                    break
+                keys.append(key)
+            self.add(base.name, keys)
+        else:
+            self.visit(base)
+        for access in spine:
+            if isinstance(access, nodes.Getitem) and _access_key(access) is None:
+                self.visit(access.arg)
+
+
 class TemplateAnalysis:
     """Analyze a source and its static template references without rendering."""
 
@@ -44,18 +107,41 @@ class TemplateAnalysis:
     def variables(
         self, source: str, name: str | None = None, filename: str | None = None
     ) -> set[str]:
+        return _external_reads(self._tree(source, name, filename), self.environment)
+
+    def paths(self, source: str) -> set[KeyPath]:
+        """Return the key paths of the external roots that ``source`` reads.
+
+        Each path starts with a root name followed by the longest run of
+        constant attribute and subscript accesses applied to it, so
+        ``a.b[0].c`` yields ``("a", "b", 0, "c")``. A root that is used any
+        other way (passed whole, iterated, accessed with a computed key, read by
+        a statically referenced template) yields the bare path ``(root,)``.
+        """
+        tree = self._tree(source)
+        chains = _Chains(tree).chains
+        paths: set[KeyPath] = set()
+        for root in _external_reads(tree, self.environment):
+            # An external root that was not seen as a name is read in a way
+            # this analysis does not model, so it stays a whole-root dependency.
+            paths.update(chains.get(root) or {(root,)})
+        return paths
+
+    def _tree(
+        self, source: str, name: str | None = None, filename: str | None = None
+    ) -> nodes.Template:
         tree = self.environment.parse(source, name=name, filename=filename)
         # Dynamic references yield None; their name expressions are still
         # analyzed normally, but their eventual targets remain runtime-only.
         if not list(meta.find_referenced_templates(tree)):
-            return _external_reads(tree, self.environment)
+            return tree
         transformer = _References(self, name)
         # Parsing returns a fresh tree; only variable requirements are cached.
         tree = transformer.visit(tree)
         # Parent roots run after the child's top-level assignments, not at the
         # textual position of the extends tag.
         tree.body.extend(_reads(transformer.parent_variables, tree.lineno))
-        return _external_reads(tree, self.environment)
+        return tree
 
     def referenced(self, names: list[str], parent: str | None, *, ignore: bool) -> set[str]:
         loader = self.environment.loader

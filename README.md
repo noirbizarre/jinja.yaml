@@ -468,7 +468,7 @@ Supporting modules:
 - `types.py` — shared type aliases.
 - `provenance.py` — private source-aware documents that carry YAML origins
   between phases.
-- `_analysis.py` — scope-aware static analysis of the root variables that
+- `_analysis.py` — static analysis of the root variables and key paths that
   templates reference, including loader-backed templates.
 - `_jsonpath.py` — optional JSONPath selectors for type conversion.
 - `api.py` — the small public API.
@@ -476,8 +476,8 @@ Supporting modules:
 ### How resolution works
 
 1. The merged document is walked to collect every value and its key path.
-2. For each leaf, the referenced top-level keys are discovered **statically**
-   using Jinja's metadata analysis, and recorded as edges in a dependency graph.
+2. For each leaf, the referenced keys are discovered **statically** from the
+   template's syntax tree, and recorded as edges in a dependency graph.
    Containers also depend on their immediate children. An edge `a -> b` means
    that `a` depends on `b`.
 3. Cycles are detected up-front and reported as `CircularReferenceError` with
@@ -490,9 +490,35 @@ Supporting modules:
 
 ### Static template analysis and its limits
 
-References use **whole-root resolution**: `{{ settings.host }}` depends on the
-entire `settings` mapping, including every child. A field referencing a sibling
-through its own root therefore remains circular. Injected namespaces and Jinja
+A reference depends on the keys it reads. `{{ settings.host }}` depends on
+`settings.host` only, so a field can read a sibling or a value elsewhere in its
+own top-level mapping:
+
+```yaml
+vlans:
+  trusted:
+    id: 10
+    subnet: "{{ base.subnets(8)[vlans.trusted.id] }}"
+```
+
+The template receives a partial copy of `vlans` that holds the resolved
+`vlans.trusted.id`. Constant attribute access (`a.b.c`), constant subscripts
+(`a['b']`) and non-negative list indices (`a[0]`) narrow a reference. The
+reference stops narrowing at a templated value, because what follows applies to
+the rendered result.
+
+A reference depends on the **whole value** at the point where it stops being a
+constant access:
+
+- The value is used as a whole: `{{ settings }}`, `{{ settings | length }}`,
+  `{% for item in settings %}`.
+- The key is computed: `{{ settings[name] }}`, `{{ items[-1] }}`.
+- The next name is a method of the container: `{{ settings.items() }}`,
+  `{{ names.index('a') }}`.
+- The root is read by a statically referenced loader template.
+
+A field that depends on a container holding that field is circular, for example
+`copy: "{{ settings }}"` inside `settings`. Injected namespaces and Jinja
 environment globals are not configuration graph nodes.
 
 Configure a Jinja loader that provides template source to discover dependencies
