@@ -175,7 +175,7 @@ load_dict({"base": "8080", "copy": "{{ base }}"})
 For example, the low-level merge operation works on raw mappings:
 
 ```python
-from jinja_yaml.merger import merge
+from jinja_yaml import merge
 
 merge(
     [
@@ -186,6 +186,11 @@ merge(
 )
 # {"service": {"port": 443, "host": "localhost"}, "items": [3]}
 ```
+
+`resolve()` is the matching low-level operation: it renders the templates of a
+raw document, such as the output of `merge()`, and returns a new document. It
+accepts the same `namespaces`, `environment`, `filters`, `tests`, `globals` and
+`types` options as `load()`.
 
 The same policy applies across any number of sources, in iterable order.
 Unmentioned mapping children survive; an empty mapping does not clear an earlier
@@ -265,8 +270,7 @@ config = load_dict(
 - Tuple paths are exact. To match several nodes, use a JSONPath selector (see
   below).
 - Without `types`, behavior is unchanged. `types` is accepted by `load`,
-  `load_file`, `load_files`, `load_dict` and `resolve`. `resolve` is not
-  exported by the package; import it with `from jinja_yaml.resolver import resolve`.
+  `load_file`, `load_files`, `load_dict` and `resolve`.
 
 #### JSONPath selectors
 
