@@ -25,7 +25,7 @@ from typing import Any, NamedTuple, overload
 from jinja2 import TemplateError, TemplateSyntaxError, Undefined, UndefinedError
 
 from ._jsonpath import expand_selector
-from .environment import Environment
+from .environment import Environment, _configure_environment
 from .exceptions import (
     CircularReferenceError,
     InvalidTemplateError,
@@ -58,6 +58,9 @@ def resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
 ) -> dict[str, Any]: ...
 
@@ -68,6 +71,9 @@ def resolve[M: MutableMapping[str, Any]](
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: type[M],
 ) -> M: ...
@@ -78,6 +84,9 @@ def resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> ResolvedDocument:
@@ -87,6 +96,11 @@ def resolve(
     to :class:`dict`. Pass a zero-argument :class:`~collections.abc.MutableMapping`
     subclass to customize them. Mappings produced by template evaluation retain
     their native type and identity instead of being converted.
+
+    ``filters``, ``tests`` and ``globals`` are added to the base environment
+    (``environment``, or the default one) and replace same-named entries. The
+    caller's environment is never mutated: the resolution runs on an isolated
+    copy that keeps its class and configuration.
 
     ``types`` maps exact key paths (tuples) or JSONPath expressions (strings
     starting with ``$``) to callables. Each callable receives the fully resolved
@@ -102,6 +116,9 @@ def resolve(
         _SourceDocument(document),
         namespaces=namespaces,
         environment=environment,
+        filters=filters,
+        tests=tests,
+        globals=globals,
         types=types,
         mapping_cls=mapping_cls,
     ).data
@@ -112,11 +129,14 @@ def _resolve(
     *,
     namespaces: Namespaces | None = None,
     environment: Environment | None = None,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
     types: TypeConverters | None = None,
     mapping_cls: MappingClass = dict,
 ) -> _SourceDocument[ResolvedDocument]:
     namespaces = namespaces or {}
-    environment = environment or Environment()
+    environment = _configure_environment(environment, filters=filters, tests=tests, globals=globals)
     converters = _validate_converters(document.data, types)
     _check_namespace_collisions(document.data, namespaces)
     resolver = _Resolver(document, namespaces, environment, mapping_cls, converters)

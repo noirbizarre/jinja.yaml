@@ -165,14 +165,14 @@ def test_analysis_is_reused_when_building_render_context() -> None:
         calls = 0
 
         def referenced_paths(self, source: str) -> set[KeyPath]:
-            self.calls += 1
+            CountingEnvironment.calls += 1
             return super().referenced_paths(source)
 
     env = CountingEnvironment(loader=DictLoader({"part": "{{ value }}"}))
     assert (
         load_dict({"result": '{% include "part" %}', "value": 42}, environment=env)["result"] == 42
     )
-    assert env.calls == 1
+    assert CountingEnvironment.calls == 1
 
 
 def test_static_reference_without_loader_has_context() -> None:

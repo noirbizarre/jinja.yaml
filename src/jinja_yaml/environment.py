@@ -26,6 +26,31 @@ from .types import KeyPath
 __all__ = ["Environment"]
 
 
+def _configure_environment(
+    environment: Environment | None = None,
+    *,
+    filters: Mapping[str, Any] | None = None,
+    tests: Mapping[str, Any] | None = None,
+    globals: Mapping[str, Any] | None = None,
+) -> Environment:
+    """Return the environment used for one loading operation.
+
+    Without ``environment``, a default :class:`Environment` is created. With
+    one, an isolated overlay is returned: it keeps the class and the
+    configuration of the caller's environment, but owns its filters, tests and
+    globals, so the caller's environment is never mutated. Supplied entries take
+    precedence over same-named entries of the base environment.
+    """
+    if environment is None:
+        return Environment(filters=filters, tests=tests, globals=globals)
+    configured = environment.overlay()
+    # ``overlay()`` shares these dictionaries with the original environment.
+    configured.filters = {**environment.filters, **(filters or {})}
+    configured.tests = {**environment.tests, **(tests or {})}
+    configured.globals = {**environment.globals, **(globals or {})}
+    return configured
+
+
 class Environment(NativeEnvironment):
     """The configurable Jinja environment used by the resolver.
 
