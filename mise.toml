@@ -71,8 +71,8 @@ postinstall = [
 # activating one by hand and forgetting.
 
 [tasks.install]
-description = "Install the project and every dependency group"
-run = "uv sync --all-groups"
+description = "Install the project, every dependency group and every extra"
+run = "uv sync --all-extras --all-groups"
 
 [tasks.test]
 description = "Run the test suite"
