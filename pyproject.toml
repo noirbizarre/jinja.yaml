@@ -96,7 +96,7 @@ lint = [
     # A floor at the current release rather than an open one, because ty is
     # pre-1.0 and its rule set still moves between patch versions — an older ty
     # would accept code this project's CI rejects, which is the wrong way round.
-    "ty>=0.0.95",
+    "ty>=1.4.0",
 ]
 
 release = [
