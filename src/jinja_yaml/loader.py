@@ -145,7 +145,12 @@ def _load_path(path: str | Path) -> _SourceDocument[Document]:
 
 def load_paths(paths: Iterable[str | Path]) -> list[Document]:
     """Load several YAML files into a list of raw document trees."""
-    return [load_path(path) for path in paths]
+    return [document.data for document in _load_paths(paths)]
+
+
+def _load_paths(paths: Iterable[str | Path]) -> list[_SourceDocument[Document]]:
+    """Load several files and retain marks for the internal pipeline."""
+    return [_load_path(path) for path in paths]
 
 
 def load_mapping(data: dict[str, Any]) -> Document:

@@ -125,7 +125,7 @@ def load_files(
     Unknown strategies raise :class:`ValueError` before files are read.
     """
     _validate_merge_strategy(merge_strategy)
-    documents = [loader._load_path(path) for path in paths]
+    documents = loader._load_paths(paths)
     merged = _merge(documents, merge_strategy=merge_strategy)
     return _resolve(
         merged,
