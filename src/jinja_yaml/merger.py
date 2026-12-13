@@ -54,12 +54,12 @@ def _merge(
     return result
 
 
-def _copy_node(node: Node) -> Node:
+def _clone_node(node: Node) -> Node:
     # Copy each structural occurrence: deepcopy would preserve alias sharing.
     if isinstance(node, dict):
-        return {key: _copy_node(value) for key, value in node.items()}
+        return {key: _clone_node(value) for key, value in node.items()}
     if isinstance(node, list):
-        return [_copy_node(value) for value in node]
+        return [_clone_node(value) for value in node]
     return node
 
 
@@ -89,7 +89,7 @@ def _merge_into(
     for key, value in incoming.items():
         key_path = (*path, key)
         if key not in target:
-            target[key] = _copy_node(value)
+            target[key] = _clone_node(value)
             continue
 
         existing = target[key]
@@ -103,7 +103,7 @@ def _merge_into(
                 merge_strategy=merge_strategy,
             )
         elif merge_strategy == "override":
-            target[key] = _copy_node(value)
+            target[key] = _clone_node(value)
             # Discard the entire old subtree's attribution before incoming
             # origins are accumulated, including now-nonexistent list indices.
             _discard_origins(target_document, existing, key_path)
